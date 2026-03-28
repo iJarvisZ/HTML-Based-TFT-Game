@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Arcane TFT - Master Edition</title>
+    <style>
+        body { margin: 0; background: #010a13; color: #f0e6d2; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        #round-banner {
+    position: absolute; top: 20%; left: 50%; transform: translate(-50%, -50%) scale(0);
+    z-index: 3000; pointer-events: none; transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    text-align: center; width: 100%; opacity: 1;
+    transition: opacity 0.5s;
+}
+#round-banner.show { transform: translate(-50%, -50%) scale(1.2); }
+.banner-text { font-size: 80px; font-weight: 900; letter-spacing: 10px; text-shadow: 0 0 20px rgba(0,0,0,0.8); }
+.victory { color: #f1c40f; text-shadow: 0 0 30px rgba(241, 196, 15, 0.5); }
+.defeat { color: #e74c3c; text-shadow: 0 0 30px rgba(231, 76, 60, 0.5); }
+
+        #game-over-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.85); display: none; z-index: 2000;
+    flex-direction: column; justify-content: center; align-items: center;
+}
+.game-over-box {
+    background: #1a1c21; border: 2px solid #c8aa6e; padding: 40px;
+    text-align: center; border-radius: 5px; box-shadow: 0 0 30px rgba(200, 170, 110, 0.3);
+}
+.game-over-box h2 { color: #f1c40f; font-size: 48px; margin: 0 0 20px 0; }
+.game-over-box p { margin-bottom: 30px; color: #f0e6d2; }
+.btn-large { 
+    background: #c8aa6e; color: #010a13; border: none; padding: 12px 24px; 
+    font-weight: bold; cursor: pointer; margin: 5px; font-size: 16px;
+}
+.btn-large:hover { background: #f0e6d2; }
+
+        #game-window { 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    /* removed relative positioning to allow natural flow */
+}
+        canvas { 
+    border: 2px solid #785a28; 
+}
+        .ui-panel { position: absolute; background: rgba(1, 10, 19, 0.95); border: 2px solid #c8aa6e; padding: 12px; border-radius: 3px; z-index: 20; box-shadow: 0 4px 15px #000; }
+        #top-bar { 
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    width: auto; min-width: 200px; display: flex; flex-direction: column; 
+    align-items: center; text-align: center; border: 2px solid #c8aa6e;
+}
+#augment-overlay {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.85); display: none; z-index: 1000;
+    justify-content: center; align-items: center; gap: 30px;
+}
+.augment-card {
+    width: 220px; height: 320px; border: 2px solid #c8aa6e;
+    background: #1a1c21; padding: 20px; text-align: center;
+    cursor: pointer; transition: 0.3s;
+}
+.augment-card:hover { transform: translateY(-10px); border-color: #f1c40f; }
+
+        #left-stats { 
+    top: 15px; left: 15px; width: 180px; height: auto; 
+    max-height: 80vh; overflow-y: auto; /* Prevents overflow */
+    display: flex; flex-direction: column; gap: 5px;
+}
+#item-bench {
+  position: fixed; /* or absolute, depending on layout */
+  bottom: 10px; /* Place it near the bottom, away from other UI */
+  left: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, 40px);
+  gap: 8px;
+  padding: 10px;
+  background: rgba(28, 32, 40, 0.7);
+  border-radius: 8px;
+  border: 1px solid #c8aa6e;
+  z-index: 30;
+}
+.item-icon {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #c8aa6e;
+  background: #1e2328;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.sell-hint {
+  position: absolute;
+  top: 50%;
+  right: 20px; /* position on middle right */
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.8); /* darker background for visibility */
+  padding: 10px 16px;
+  border-radius: 8px;
+  color: #f0e6d2;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(240, 230, 210, 0.8);
+  transition: all 0.3s ease;
+  z-index: 20;
+}
+.sell-hint:hover {
+  background: rgba(240, 196, 0, 0.9);
+  box-shadow: 0 0 20px rgba(240, 196, 0, 0.9);
+  transform: translateY(-50%) scale(1.05);
+}
+.item-icon:hover { border-color: #f1c40f; transform: scale(1.1); }
+        #lobby-list { top: 15px; right: 15px; width: 180px; display: flex; flex-direction: column; gap: 4px; }
+        .player-slot { background: #1e2328; padding: 6px; border: 1px solid #463714; font-size: 11px; }
+        .hp-bar-small { height: 4px; background: #333; margin-top: 3px; border-radius: 2px; overflow: hidden; }
+        .hp-fill-small { height: 100%; background: #2ecc71; transition: width 0.4s; }
+        #shop { position: absolute; bottom: 0; width: 100%; height: 140px; background: linear-gradient(to top, #010a13, #0a0e13); border-top: 4px solid #785a28; display: flex; justify-content: center; gap: 10px; padding: 15px; box-sizing: border-box; }
+        .card { width: 120px; height: 110px; border: 1px solid #463714; background: #1a1c21; text-align: center; cursor: pointer; font-size: 11px; transition: 0.2s; }
+        .card:hover { border-color: #c8aa6e; background: #252930; }
+        .btn { background: #1e2328; border: 1px solid #785a28; color: #cdbe91; padding: 8px 16px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .trait-active { color: #f1c40f; font-weight: bold; text-shadow: 0 0 8px gold; }
+        #stat-tooltip { position: absolute; background: rgba(0,0,0,0.9); border: 1px solid #c8aa6e; padding: 8px; font-size: 12px; pointer-events: none; z-index: 100; display: none; color: #fff; }
+        #champion-stats { 
+    margin-top: 10px; border: 1px solid #785a28; padding: 10px; 
+    background: rgba(1, 10, 19, 0.9); font-size: 12px; color: #f0e6d2;
+}
+    </style>
+</head>
+<body>
+
+<div id="game-window">
+    <!-- WRAP DEFEAT ELEMENTS IN THIS OVERLAY DIV -->
+    <div id="game-over-overlay" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; flex-direction: column; justify-content: center; align-items: center;">
+        <div style="background: #1a1c21; border: 2px solid #c8aa6e; padding: 40px; text-align: center;">
+            <h2 style="color: #f1c40f; font-size: 48px; margin-bottom: 10px;">DEFEAT</h2>
+            <p id="placement-txt" style="color: #f0e6d2; margin-bottom: 20px;">You finished 8th!</p>
+            <button class="btn" style="padding: 10px 20px; font-size: 16px;" onclick="location.reload()">PLAY AGAIN</button>
+            <button class="btn" style="padding: 10px 20px; font-size: 16px; background: #463714;" onclick="game.closeGameOver()">SPECTATE</button>
+        </div>
+    </div>
+    <div id="stat-tooltip"></div>
+    <div id="augment-overlay"></div>
+    <div id="top-bar" class="ui-panel">
+    <div id="phase-display" style="color: #c8aa6e; font-weight: bold;">PREPARATION</div>
+    <div id="timer-display" style="font-size: 26px; font-family: monospace;">30s</div>
+    <div id="streak-display" style="font-size: 12px; color: #aaa;">Streak: 0</div>
+    </div>
+        <div id="left-stats" class="ui-panel">
+          <b id="stage-txt" style="color:#c8aa6e">STAGE 1-1</b>
+          <hr style="border: 0; border-top: 1px solid #785a28; margin: 5px 0;">
+        <div id="econ-stats">Gold: 10<br>Level: 3</div>
+        <div id="trait-list" style="font-size: 10px; margin-top: 10px;"></div>
+  <!-- Stats will be shown here -->
+</div>
+    </div>
+    <div id="damage-recap" class="ui-panel" style="top: 250px; right: 15px; width: 180px;">
+    <b>DAMAGE RECAP</b>
+    <div id="recap-list" style="font-size: 11px; margin-top: 5px;"></div>
+    </div>
+      <div id="item-bench" class="ui-panel"></div>
+      <div id="lobby-list" class="ui-panel"></div>
+      <div id="controls" style="position: absolute; bottom: 155px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 20;">
+        <button class="btn" onclick="game.buyXP()">Buy XP (4g)</button>
+        <button class="btn" onclick="game.rerollShop()">Reroll (2g)</button>
+        <button class="btn" onclick="game.togglePhase()">Ready</button>
+    </div>
+    <canvas id="tftCanvas"></canvas>
+    <div id="shop"></div>
+    </div>
+    <div id="round-banner">
+    <div id="banner-status" class="banner-text">VICTORY</div>
+    <div id="banner-stats" style="color: #cdbe91; font-size: 18px; margin-top: -10px;"></div>
+    <!-- Damage Recap Overlay (moved outside banner) -->
+<div id="round-end-recap" style="display:none; position: fixed; top: 20%; left:50%; transform: translateX(-50%); background:#222; padding:20px; border-radius:10px; color:#fff; font-family:sans-serif; max-width:400px; z-index: 9999;">
+  <h2 style="margin-top:0;">Round End Damage Recap</h2>
+  <div id="damage-details" style="max-height:300px; overflow-y:auto;"></div>
+</div>
+</div>
+    <div id="notification" style="position:absolute; top:50px; right:10px; background:#333; color:#fff; padding:10px; border-radius:5px; display:none; font-family:sans-serif; font-size:14px; z-index:1000;">
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('tftCanvas');
+const ctx = canvas.getContext('2d'); canvas.width = 1100; canvas.height = 650;
+const HEX_RADIUS = 38;
+const HEX_WIDTH = Math.sqrt(3) * HEX_RADIUS;
+const HEX_HEIGHT = 2 * HEX_RADIUS;
+const RECIPES = {
+    // --- Sword Combos ---
+    'Sword+Sword': { name: 'Deathblade', ad: 50, icon: '⚔️🔥' },
+    'Sword+Tear': { name: 'Shojin', ad: 15, mana: 15, icon: '🗡️💧' },
+    'Glove+Sword': { name: 'Infinity Edge', ad: 25, crit: 0.2, icon: '🗡️✨' },
+    'Rod+Sword': { name: 'Gunblade', ap: 20, ad: 15, icon: '🔫' },
+    'Sword+Vest': { name: 'Edge of Night', ad: 15, armor: 20, icon: '🌙' },
+    'Bow+Sword': { name: 'Giant Slayer', ad: 20, speed: 0.1, icon: '🏹🗡️' },
+    
+    // --- Rod Combos ---
+    'Rod+Rod': { name: 'Rabadon', ap: 70, icon: '🧙' },
+    'Rod+Tear': { name: 'Archangel', ap: 20, mana: 15, icon: '📜' },
+    'Bow+Rod': { name: 'Guinsoo', speed: 0.1, ap: 10, icon: '🗡️✨' },
+    'Rod+Vest': { name: 'Crownguard', ap: 20, armor: 20, icon: '👑' },
+    
+    // --- Defensive & Utility ---
+    'Vest+Vest': { name: 'Bramble Vest', armor: 60, icon: '🧥' },
+    'Cloak+Cloak': { name: 'Dragon Claw', mr: 60, icon: '🐲' },
+    'Belt+Belt': { name: 'Warmog', hp: 500, icon: '🎗️💎' },
+    'Tear+Tear': { name: 'Blue Buff', mana: 30, icon: '💧💧' },
+    'Glove+Glove': { name: 'Thief Glove', crit: 0.2, icon: '🧤' },
+    
+    // --- Hybrid ---
+    'Bow+Bow': { name: 'Rapid Fire', speed: 0.5, icon: '🏹🏹' },
+    'Belt+Vest': { name: 'Sunfire', hp: 150, armor: 20, icon: '🔥🛡️' },
+    'Cloak+Vest': { name: 'Gargoyle', armor: 15, mr: 15, icon: '🗿' }
+};
+const JUNGLE_ROUNDS = {
+    1: { name: 'Minions', hp: 300, count: 3, loot: 0.8 },
+    2: { name: 'Krugs', hp: 1200, count: 3, loot: 1.0 },
+    3: { name: 'Wolves', hp: 1000, count: 5, loot: 1.0 },
+    4: { name: 'Raptors', hp: 800, count: 6, loot: 1.0 },
+    5: { name: 'Dragon', hp: 5000, count: 1, loot: 1.0, isBoss: true }
+};
+class Particle {
+    constructor(x, y, color) {
+        this.x = x; this.y = y; this.color = color;
+        this.size = Math.random() * 3 + 2;
+        this.vx = (Math.random() - 0.5) * 5;
+        this.vy = (Math.random() - 0.5) * 5;
+        this.life = 1.0;
+    }
+    update() { this.x += this.vx; this.y += this.vy; this.life -= 0.02; }
+    draw() { ctx.save(); ctx.globalAlpha = this.life; ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill(); ctx.restore(); }
+}
+
+class CombatText {
+    constructor(x, y, text, color) { this.x = x; this.y = y; this.text = text; this.color = color; this.life = 1.0; }
+    update() { this.y -= 0.8; this.life -= 0.015; }
+    draw() { ctx.save(); ctx.globalAlpha = this.life; ctx.fillStyle = this.color; ctx.font = "bold 16px Arial"; ctx.fillText(this.text, this.x, this.y); ctx.restore(); }
+}
+
+class Projectile {
+    constructor(x, y, target, dmg, color, size=6) { this.x = x; this.y = y; this.target = target; this.dmg = dmg; this.color = color; this.size = size; this.dead = false; }
+    update() {
+        let d = Math.hypot(this.target.x - this.x, this.target.y - this.y);
+        if (d < 10) { 
+            if(this.target.takeDamage) this.target.takeDamage(this.dmg, 'ap'); 
+            this.dead = true; 
+        }
+        else { this.x += (this.target.x - this.x)/d * 8; this.y += (this.target.y - this.y)/d * 8; }
+    }
+    draw() { ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill(); }
+}
+
+const ITEMS = { 
+    'Sword': { ad: 15, icon: '⚔️', desc: '+15 Attack Damage' }, 
+    'Rod': { ap: 20, icon: '🧪', desc: '+20 Ability Power' }, 
+    'Vest': { armor: 25, icon: '🛡️', desc: '+25 Armor' }, 
+    'Bow': { speed: 0.2, icon: '🏹', desc: '+20% Attack Speed' },
+    'Tear': { mana: 15, icon: '💧', desc: '+15 Starting Mana' },
+    'Glove': { crit: 0.1, icon: '🥊', desc: '+10% Crit Chance' },
+    'Cloak': { mr: 20, icon: '🧥', desc: '+20 Magic Resist' },
+    'Belt': { hp: 150, icon: '🎗️', desc: '+150 Health' }
+};
+// Define your champion object
+const champion = {
+  items: [], // list of item names
+  baseAttackSpeed: 1, // base attack speed
+  baseDamage: 50, // base damage
+  // Getter to calculate attack speed with items
+  get attackSpeed() {
+    let bonus = this.items.reduce((sum, it) => {
+      if (ITEMS[it] && ITEMS[it].speed) return sum + ITEMS[it].speed;
+      return sum;
+    }, 0);
+    return this.baseAttackSpeed * (1 + bonus);
+  },
+  // Getter for total damage (assuming only base damage + item bonuses)
+  get totalDamage() {
+    // If items have damage bonuses, include here
+    // For simplicity, assume only base damage
+    return this.baseDamage;
+  },
+};
+
+function showChampionStats() {
+    const statsDiv = document.getElementById('champion-stats');
+    // Find a random unit on YOUR team
+    const myUnits = game.units.filter(u => u.team === 1);
+    if (myUnits.length === 0) {
+        statsDiv.innerHTML = "No units on board!";
+        return;
+    }
+    
+    // Pick the first one or a random one
+    const unit = myUnits[0]; 
+    const adBonus = unit.totalAd - unit.ad;
+
+    statsDiv.innerHTML = `
+        <h4 style="margin:0; color:#f1c40f">${unit.name}</h4>
+        <p>AD: ${unit.ad} <span style="color:#2ecc71">${adBonus > 0 ? '+'+adBonus : ''}</span></p>
+        <p>AS: ${unit.attackSpeed.toFixed(2)}</p>
+        <p>Items: ${unit.items.join(', ') || 'None'}</p>
+    `;
+}
+
+function showItemStats() {
+    // This now simulates giving the first unit a "Bow"
+    const myUnits = game.units.filter(u => u.team === 1);
+    if (myUnits.length > 0) {
+        myUnits[0].items.push('Bow');
+        game.combineItems(myUnits[0]);
+        showChampionStats(); // Refresh display
+        game.updateUI(); // Update synergies
+    }
+}
+
+function hideChampionStats() {
+    document.getElementById('champion-stats').innerHTML = '';
+}
+
+
+// Optional: Remove item when hover ends
+// If you want to remove the item after hover
+// modify showItemStats and hideChampionStats accordingly
+
+const CHAMP_DATA = [
+  // --- 1-COSTS ---
+  { name: 'Lux', cost: 1, traits: ['Academy', 'Sorcerer'], desc: 'Shields the lowest health ally and empowers her next attack.', hp: 500, ad: 40, armor: 20, mr: 20, ap: 120, range: 450, type: 'ranged', color: '#f1c40f' },
+  { name: 'Amumu', cost: 1, traits: ['Automata', 'Watcher'], desc: 'Reduces incoming damage and deals magic damage to adjacent enemies.', hp: 700, ad: 45, armor: 45, mr: 45, ap: 100, range: 65, type: 'melee', color: '#95a5a6' },
+
+  // --- 2-COSTS ---
+  { name: 'Leona', cost: 2, traits: ['Academy', 'Sentinel'], desc: 'Fortifies for 3 seconds, gaining damage reduction, then deals magic damage around her.', hp: 850, ad: 55, armor: 50, mr: 50, ap: 100, range: 65, type: 'melee', color: '#f39c12' },
+  { name: 'Sett', cost: 2, traits: ['Rebel', 'Pit Fighter'], desc: 'Pulls in enemies from both sides and slams them together, stunning them.', hp: 800, ad: 60, armor: 40, mr: 40, ap: 100, range: 65, type: 'melee', color: '#e67e22' },
+
+  // --- 4-COSTS ---
+  { name: 'Ambessa', cost: 4, traits: ['Conqueror', 'Emissary'], desc: 'Switches between Chain and Fist stances, dashing and dealing AOE physical damage.', hp: 1000, ad: 80, armor: 50, mr: 50, ap: 100, range: 65, type: 'melee', color: '#c0392b' },
+  { name: 'Heimerdinger', cost: 4, traits: ['Academy', 'Visionary'], desc: 'Fires multiple missiles at random enemies. Each cast fires more missiles.', hp: 800, ad: 40, armor: 30, mr: 30, ap: 150, range: 450, type: 'ranged', color: '#f1c40f' },
+
+  // --- 5-COSTS ---
+  { name: 'Caitlyn', cost: 5, traits: ['Enforcer', 'Sniper'], desc: 'Calls an airship to bomb enemies, shredding armor and firing sniper shots.', hp: 900, ad: 90, armor: 35, mr: 35, ap: 130, range: 650, type: 'ranged', color: '#34495e' },
+  { name: 'Malzahar', cost: 5, traits: ['Automata', 'Visionary'], desc: 'Summons a gate that shreds magic resist and spreads a stacking infection.', hp: 950, ad: 50, armor: 40, mr: 40, ap: 160, range: 450, type: 'ranged', color: '#8e44ad' },
+  { name: 'Luminara', cost: 4, traits: ['Light', 'Support'], desc: 'Heals allies and grants them a shield, also increasing their attack speed temporarily.', hp: 900, ad: 30, armor: 20, mr: 50, ap: 120, range: 450, type: 'ranged', color: '#f1c40f' },
+
+  // -- Additional TFT champions ---
+  { name: 'Garen', cost: 1, traits: ['Duelist', 'Tank'], desc: 'Spins with his sword, dealing damage to nearby enemies.', hp: 700, ad: 55, armor: 30, mr: 30, ap: 0, range: 65, type: 'melee', color: '#34495e' },
+  { name: 'Darius', cost: 2, traits: ['Duelist', 'Fighter'], desc: 'Dashes to an enemy and deals damage.', hp: 800, ad: 65, armor: 40, mr: 30, ap: 0, range: 65, type: 'melee', color: '#e67e22' },
+  { name: 'Ahri', cost: 3, traits: ['Sorcerer', 'Mage'], desc: 'Throws a orb that damages and charms enemies.', hp: 750, ad: 50, armor: 20, mr: 80, ap: 140, range: 600, type: 'ranged', color: '#9b59b6' },
+  { name: 'Jinx', cost: 5, traits: ['Rebel', 'Ambusher'], desc: 'Alternates between Zap (Stun), Flame Chompers (AOE), and Death Rocket (Full Board).', hp: 900, ad: 75, armor: 35, mr: 35, ap: 100, range: 450, type: 'ranged', color: '#e74c3c' },
+
+  { name: 'Aurelion', cost: 4, traits: ['Celestial', 'Mage'], desc: 'Creates a star that orbits and explodes dealing area damage.', hp: 950, ad: 50, armor: 20, mr: 100, ap: 160, range: 600, type: 'ranged', color: '#f39c12' },
+  { name: 'Sejuani', cost: 4, traits: ['Brawler', 'Tank'], desc: 'Stuns enemies around her and grants bonus armor.', hp: 1200, ad: 40, armor: 80, mr: 40, ap: 60, range: 65, type: 'melee', color: '#16a085' },
+  { name: 'Katarina', cost: 3, traits: ['Assassin', 'Nimble'], desc: 'Dashes through enemies dealing damage multiple times.', hp: 700, ad: 70, armor: 20, mr: 20, ap: 0, range: 65, type: 'melee', color: '#c0392b' },
+  { name: 'Viktor', cost: 4, traits: ['Cybernetic', 'Mage'], desc: 'Channels a laser dealing damage over time.', hp: 850, ad: 40, armor: 25, mr: 100, range: 600, type: 'ranged', color: '#2980b9' },
+  { name: 'Nunu', cost: 2, traits: ['Yordle', 'Tank'], desc: 'Casts a snowball that damages and slows enemies.', hp: 750, ad: 40, armor: 30, mr: 30, ap: 120, range: 600, type: 'ranged', color: '#3498db' },
+  { name: 'Taliyah', cost: 3, traits: ['Earth', 'Mage'], desc: 'Creates a wall of earth that damages enemies.', hp: 850, ad: 50, armor: 20, mr: 80, ap: 160, range: 600, type: 'ranged', color: '#8e44ad' }
+];
+
+const MONSTERS = { name: 'Krug', hp: 1200, ad: 55, armor: 40, mr: 20, color: '#95a5a6', traits: [] };
+
+
+class Champion {
+    constructor(data, x, y, team) {
+        Object.assign(this, data); 
+        this.totalDamage = 0; // Tracks damage dealt by THIS unit
+        this.startX = x; this.startY = y; this.x = x; this.y = y;
+        this.team = team; this.maxHp = this.hp; this.dead = false; 
+        this.stars = 1; this.mana = 0; this.maxMana = 100;
+        this.atkCd = 0; this.stunned = 0; this.shield = 0; this.items = [];
+    }
+
+    // Getter for total Attack Damage (base + items)
+    get totalAd() {
+        let bonus = this.items.reduce((sum, it) => {
+            if (ITEMS[it] && ITEMS[it].ad) return sum + ITEMS[it].ad;
+            return sum;
+        }, 0);
+        return this.ad + bonus;
+    }
+
+    // Getter for total Ability Power
+    get totalAp() {
+    let bonus = this.items.reduce((sum, it) => {
+        if (ITEMS[it] && ITEMS[it].ap) return sum + ITEMS[it].ap;
+        return sum;
+    }, 0);
+    return this.ap + bonus;
+}
+
+    // Getter for total Armor
+    get totalArmor() {
+        let bonus = this.items.reduce((sum, it) => {
+            if (ITEMS[it] && ITEMS[it].armor) return sum + ITEMS[it].armor;
+            return sum;
+        }, 0);
+        return this.armor + bonus;
+    }
+
+    // Getter for Attack Speed (assuming base + item bonuses if any)
+    get attackSpeed() {
+    let bonus = this.items.reduce((sum, it) => {
+        if (ITEMS[it] && ITEMS[it].speed) return sum + ITEMS[it].speed;
+        return sum;
+    }, 0);
+    return 1 + bonus; // base attack speed + bonuses
+}
+
+    reset() { 
+        this.x = this.startX; this.y = this.startY; 
+        this.hp = this.maxHp; this.dead = false; 
+        this.mana = 0; this.stunned = 0; this.shield = 0; 
+        // We don't reset totalDamage here so you can see the recap after the fight
+    }
+
+takeDamage(dmg, type, source) {
+    if (this.dead) return; 
+
+    // Calculate resistances based on champion's total armor or MR
+    let resist = type === 'ad' ? this.totalArmor : this.mr;
+
+    // Calculate initial damage after resistances
+    let finalDmg = Math.floor(dmg * (100 / (100 + (resist || 0))));
+
+    // Apply attacker's item effects (damage amplification or other effects)
+    if (source && source.items.length > 0) {
+        source.items.forEach(item => {
+            switch(item) {
+                case 'Deathblade':
+                    // Example: 'Deathblade' increases damage dealt, so increase damage received
+                    finalDmg = Math.floor(finalDmg * 1.2); // +20%
+                    break;
+                case 'Sword':
+                    // Example: 'Sword' increases damage dealt; can also amplify damage received
+                    finalDmg = Math.floor(finalDmg * 1.1); // +10%
+                    break;
+                case 'Rod':
+                    // For example, might increase damage or other effects
+                    break;
+                case 'Vest':
+                    // Maybe reduces damage, or other effects
+                    break;
+                case 'Bow':
+                    // Other effects
+                    break;
+                // Add more item effects as needed
+            }
+        });
+    }
+
+    // Apply shield absorption
+    if (this.shield > 0) { 
+        const shieldAbsorb = Math.min(this.shield, finalDmg);
+        this.shield -= shieldAbsorb;
+        finalDmg -= shieldAbsorb;
+    }
+
+    // Apply the damage to HP
+    this.hp -= finalDmg;
+
+    // Credit damage dealt to attacker, including any bonus damage from items
+    if (source) {
+        let bonusDamage = 0;
+        if (source.items.includes('Deathblade')) {
+            bonusDamage += 20; // Example bonus damage
+        }
+        source.totalDamage += finalDmg + bonusDamage;
+    }
+
+    // Check for death
+    if (this.hp <= 0) { 
+        this.hp = 0;
+        this.dead = true; 
+        this.mana = 0;
+        this.stunned = 999;
+        for(let i=0; i<15; i++) game.particles.push(new Particle(this.x, this.y, '#fff'));
+    }
+
+    // Show damage text
+    game.combatTexts.push(new CombatText(this.x, this.y - 20, finalDmg, type === 'ad' ? '#ff4757' : '#a29bfe'));
+}
+
+    // When attacking, use totalAd
+attack(target) {
+    // 1. Guard check: only attack if cooldown is ready and unit is alive
+    if (this.atkCd > 0 || this.dead) return;
+
+    // 2. Use totalAd (Getter) for damage calculation
+    if (this.type === 'ranged') {
+        // Spawn projectile with total damage
+        game.projectiles.push(new Projectile(this.x, this.y, target, this.totalAd, this.color));
+    } else {
+        // Melee units deal totalAd directly
+        target.takeDamage(this.totalAd, 'ad', this);
+        // Small particle effect on hit
+        for(let i=0; i<5; i++) game.particles.push(new Particle(target.x, target.y, "#fff"));
+    }
+
+    // 3. Mana Gain
+    this.mana = Math.min(this.maxMana, this.mana + 20);
+
+    // 4. Dynamic Cooldown
+    // 60 frames (1 sec) / attackSpeed (e.g., 1.5) = 40 frame delay
+    this.atkCd = Math.floor(60 / this.attackSpeed); 
+}
+
+
+
+cast() {
+    let pwr = (this.ap / 100);
+    this.mana = 0; // Reset mana after cast
+
+    // Helper: create particles
+    const createParticles = (x, y, color, count=15, size=4, lifespan=40) => {
+        for (let i=0; i<count; i++) {
+            game.particles.push(new Particle(x + Math.random()*20 - 10, y + Math.random()*20 - 10, color, {size, lifespan}));
+        }
+    };
+
+    // Helper: create projectile
+    const createProjectile = (fromX, fromY, target, color, damage) => {
+        game.projectiles.push(new Projectile(fromX, fromY, target, damage, color, 8));
+    };
+
+    // =================== ULTIMATES & ANIMATIONS ===================
+
+    // --- Aurelia ---
+    if (this.name === 'Aurelion') {
+        animateAurelion(this.x, this.y);
+        for (let i=0; i<30; i++) {
+            createParticles(this.x, this.y, '#f39c12', 20, 4, 50);
+        }
+        // Area damage & stun
+        game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 200)
+            .forEach(u => {
+                u.takeDamage(this.totalAp, 'ap');
+                u.stunned = 50;
+            });
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Meteor Strike!", "#f39c12"));
+        return;
+    }
+
+    // --- Luminara ---
+    if (this.name === 'Luminara') {
+        animateLuminara(this.x, this.y);
+        game.units.filter(u => u.team === this.team && Math.hypot(u.x - this.x, u.y - this.y) < 200)
+            .forEach(u => {
+                u.hp = Math.min(u.maxHp, u.hp + 300);
+                u.shield += 200;
+            });
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Luminara Bless!", "#f1c40f"));
+        return;
+    }
+
+    // --- Garen ---
+    if (this.name === 'Garen') {
+        animateGaren(this.x, this.y);
+        // Spin damage around
+        game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 150)
+            .forEach(u => {
+                u.takeDamage(this.totalAd, 'ad');
+            });
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Garen's Spin!", "#34495e"));
+        return;
+    }
+
+    // --- Darius ---
+    if (this.name === 'Darius') {
+        animateDarius(this.x, this.y);
+        let target = game.units.find(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 150);
+        if (target) {
+            target.takeDamage(this.totalAd, 'ad');
+            target.stunned = 70;
+        }
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Darius' Decimate!", "#e67e22"));
+        return;
+    }
+
+    // --- Ahri ---
+    if (this.name === 'Ahri') {
+        animateAhri(this.x, this.y);
+        // Orb damage & charm
+        let target = game.units.find(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 200);
+        if (target) {
+            target.takeDamage(this.totalAp, 'ap');
+            target.charmed = 50;
+        }
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Charm!", "#9b59b6"));
+        return;
+    }
+
+    // --- Aurelion ---
+    if (this.name === 'Aurelion') {
+        animateAurelion(this.x, this.y);
+        for (let i=0; i<25; i++) {
+            createParticles(this.x, this.y, '#f39c12', 20, 4, 50);
+        }
+        game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 250)
+            .forEach(u => {
+                u.takeDamage(this.totalAp, 'ap');
+                u.stunned = 50;
+            });
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Star Explosion!", "#f39c12"));
+        return;
+    }
+
+    // --- Sejuani ---
+    if (this.name === 'Sejuani') {
+        animateSejuani(this.x, this.y);
+        for (let i=0; i<25; i++) {
+            createParticles(this.x, this.y, '#16a085', 20, 4, 50);
+        }
+        // Stun enemies around
+        game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 200)
+            .forEach(u => {
+                u.stunned = 80;
+            });
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Sejuani's Stun!", "#16a085"));
+        return;
+    }
+
+    // --- Katarina ---
+    if (this.name === 'Katarina') {
+        animateKatarina(this.x, this.y);
+        // Dashes through enemies
+        let enemies = game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 150);
+        enemies.forEach(u => {
+            this.x = u.x;
+            this.y = u.y;
+            for (let i=0; i<3; i++) {
+                setTimeout(() => u.takeDamage(this.totalAd, 'ad', this), i*100);
+            }
+        });
+        return;
+    }
+
+    // --- Viktor ---
+    if (this.name === 'Viktor') {
+        animateViktor(this.x, this.y);
+        // Laser channel
+        for (let i=0; i<10; i++) {
+            createParticles(this.x, this.y, '#2980b9', 15, 4, 60);
+        }
+        game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 250)
+            .forEach(u => {
+                u.takeDamage(this.totalAp, 'ap');
+            });
+        game.combatTexts.push(new CombatText(this.x, this.y - 50, "Viktor's Laser!", "#2980b9"));
+        return;
+    }
+
+    // --- Nunu ---
+    if (this.name === 'Nunu') {
+        animateNunu(this.x, this.y);
+        // Snowball damage
+        let target = game.units.find(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 250);
+        if (target) {
+            target.takeDamage(this.totalAp, 'ap');
+            target.slow = 0.5; // slow effect
+        }
+        return;
+    }
+
+    // --- Taliyah ---
+    if (this.name === 'Taliyah') {
+        animateTaliyah(this.x, this.y);
+        for (let i=0; i<20; i++) {
+            createParticles(this.x, this.y, '#8e44ad', 20, 4, 50);
+        }
+        game.units.filter(u => u.team !== this.team && Math.hypot(u.x - this.x, u.y - this.y) < 250)
+            .forEach(u => {
+                u.takeDamage(this.totalAp, 'ap');
+            });
+        return;
+    }
+      if (this.name === 'Lux') {
+      animateLux(this.x, this.y);
+      }
+      if (this.name === 'Sett') {
+      animateSett(this.x, this.y);
+      }
+
+    // --- Default fallback ---
+    game.combatTexts.push(new CombatText(this.x, this.y - 40, "ULTIMATE!", "#f1c40f"));
+
+}
+
+
+
+update(enemies, traits) {
+    // 1. Safety Guards
+    if (this.dead || game.phase !== 'COMBAT' || this.startY >= 500) return;
+    if (this.stunned > 0) { this.stunned--; return; }
+
+    // 2. Targeting Logic (Fixed inline to prevent crash)
+    let activeEnemies = enemies.filter(e => !e.dead && e.startY < 500);
+    let target = activeEnemies.sort((a,b) => Math.hypot(a.x-this.x, a.y-this.y) - Math.hypot(b.x-this.x, b.y-this.y))[0];
+    
+    if (!target) return;
+
+    // 3. Ability Cast logic
+    if (this.mana >= this.maxMana) { 
+        this.mana = 0; 
+        this.cast(); 
+    }
+
+    // 4. Combat/Movement
+    let d = Math.hypot(target.x - this.x, target.y - this.y);
+    
+    if (d <= this.range) {
+        // Call your attack() function (make sure it's defined in the class!)
+        this.attack(target); 
+    } else { 
+        // Move toward target (adding a check for d > 0 to avoid division by zero)
+        if (d > 0) {
+            this.x += (target.x - this.x)/d * 2.5; 
+            this.y += (target.y - this.y)/d * 2.5;
+        }
+    }
+    
+    if (this.atkCd > 0) this.atkCd--;
+}
+
+
+
+
+
+draw() {
+    if (this.dead) return;
+    
+    // 0. ULTIMATE GLOW (Pulsing Gold when Mana is Full)
+    if (this.mana >= this.maxMana) {
+        ctx.save();
+        let pulse = Math.sin(Date.now() / 150) * 8; 
+        ctx.shadowBlur = 12 + pulse;
+        ctx.shadowColor = "#f1c40f";
+        ctx.strokeStyle = "#f1c40f";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 28, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 1. Unit Label (Name & Star Level)
+    ctx.save();
+    ctx.font = "bold 14px 'Segoe UI', Arial";
+    ctx.textAlign = "center";
+    ctx.shadowBlur = 4;
+    ctx.shadowColor = "black";
+    
+    // Color code name by team
+    ctx.fillStyle = this.team === 1 ? "#f0e6d2" : "#ff4757";
+    let starSymbol = "★".repeat(this.stars);
+    ctx.fillText(`${starSymbol} ${this.name}`, this.x, this.y - 52);
+    ctx.restore();
+
+    // 2. Character Body
+    ctx.fillStyle = this.color;
+    ctx.beginPath(); 
+    ctx.arc(this.x, this.y, 24, 0, Math.PI * 2); 
+    ctx.fill();
+    
+    // Rarity-based Border
+    ctx.save();
+    if (this.stars >= 3) {
+        ctx.strokeStyle = this.stars >= 4 ? '#e5e4e2' : '#f1c40f'; // Platinum(4*) or Gold(3*)
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = ctx.strokeStyle;
+    } else {
+        ctx.strokeStyle = this.stars === 2 ? '#bdc3c7' : '#785a28'; // Silver or Bronze
+    }
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Status Bars (HP & Shield)
+    ctx.fillStyle = '#1a1c21'; // Background
+    ctx.fillRect(this.x - 25, this.y - 38, 50, 6);
+    
+    // HP Fill
+    ctx.fillStyle = this.team === 1 ? '#2ecc71' : '#e74c3c';
+    let hpPercent = Math.max(0, this.hp / this.maxHp);
+    ctx.fillRect(this.x - 25, this.y - 38, hpPercent * 50, 6);
+
+    // Shield Overlay (Silver/White bar appearing over HP)
+    if (this.shield > 0) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+        let shieldWidth = (this.shield / this.maxHp) * 50;
+        ctx.fillRect(this.x - 25, this.y - 38, Math.min(50, shieldWidth), 6);
+    }
+    
+    // 4. Mana Bar
+    ctx.fillStyle = '#2c3e50'; // Mana Background
+    ctx.fillRect(this.x - 25, this.y - 31, 50, 4);
+    ctx.fillStyle = '#3498db'; // Mana Fill
+    let manaPercent = Math.min(1, this.mana / this.maxMana);
+    ctx.fillRect(this.x - 25, this.y - 31, manaPercent * 50, 4);
+    
+    // 5. HP Numeric Display
+    ctx.save();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 10px Arial";
+    ctx.shadowBlur = 2;
+    ctx.shadowColor = "black";
+    ctx.fillText(Math.ceil(this.hp), this.x + 38, this.y - 31);
+    ctx.restore();
+
+    // 6. Item Slots
+    this.items.forEach((it, i) => {
+        ctx.font = "16px Arial";
+        let icon = "❓";
+        
+        if (ITEMS[it]) {
+            icon = ITEMS[it].icon;
+        } else {
+            const recipeMatch = Object.values(RECIPES).find(r => r.name === it);
+            if (recipeMatch) icon = recipeMatch.icon;
+        }
+        
+        // Arrange items horizontally below the unit
+        ctx.fillText(icon, this.x - 18 + (i * 18), this.y + 45);
+    });
+}
+
+
+}
+
+class Engine {
+    constructor() {
+        this.isDead = false;
+        this.phase = 'PREP'; 
+        this.carouselDone = false; // Initialize the flag here
+        this.gold = 10; 
+        this.lvl = 3; 
+        this.stage = 1; 
+        this.round = 1; 
+        this.timer = 30; 
+        this.streak = 0;
+        this.units = []; 
+        this.projectiles = []; 
+        this.particles = []; 
+        this.combatTexts = []; 
+        this.items = ['Sword', 'Vest', 'Bow', 'Rod'];
+        
+        this.lobby = [
+    { name: "YOU", hp: 100, augments: [] }, 
+    { name: "ArcaneBot", hp: 100, augments: [] }, 
+    { name: "ShadowBot", hp: 100, augments: [] },
+    { name: "BladeBot", hp: 100, augments: [] }, 
+    { name: "MysticBot", hp: 100, augments: [] }, 
+    { name: "IronBot", hp: 100, augments: [] },
+    { name: "VoidBot", hp: 100, augments: [] }, 
+    { name: "SunBot", hp: 100, augments: [] }
+];
+
+        
+        this.hexPoints = []; 
+        this.currentTraits = {}; 
+        this.init();
+        this.augments = [
+            { name: "Silver Spoon", desc: "Gain 15 Gold instantly", effect: () => { this.gold += 15; } },
+            { name: "Cybernetic Shell", desc: "Units with items gain 200 HP", effect: () => { 
+                this.units.forEach(u => { if(u.items.length > 0) { u.maxHp += 200; u.hp += 200; }}); 
+            }},
+            { 
+                name: "Windfall", 
+                desc: "Your units gain +20% Attack Speed", 
+                effect: () => {
+                    CHAMP_DATA.forEach(c => { if(c.range > 100) c.ad *= 1.2; });
+                    this.units.forEach(u => { if(u.range > 100) u.ad *= 1.2; });
+                } 
+            }
+        ];
+    }
+    updateDamageRecap() {
+  const listEl = document.getElementById('recap-list');
+  if (!listEl) return;
+  
+  // Get your units (team 1)
+  const units = game.units.filter(u => u.team === 1);
+  if (units.length === 0) {
+    listEl.innerHTML = '<p>No units to display.</p>';
+    return;
+  }
+  
+  const maxDamage = Math.max(...units.map(u => u.totalDamage), 1);
+  
+  listEl.innerHTML = units.map(u => {
+    const widthPercent = (u.totalDamage / maxDamage) * 100;
+    return `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:10px;">
+          <span>${u.name}</span>
+          <span>${Math.floor(u.totalDamage)}</span>
+        </div>
+        <div style="background:#1e2328; height:6px; width:100%; border:1px solid #463714; border-radius:2px;">
+          <div style="background:linear-gradient(to right, #e67e22, #f1c40f); height:100%; width:${widthPercent}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+
+
+    startCarousel() {
+    this.phase = 'CAROUSEL';
+    this.carouselDone = false;
+    this.timer = 15;
+    this.units = this.units.filter(u => u.team === 1); 
+    
+    const components = Object.keys(ITEMS);
+    for (let i = 0; i < 9; i++) {
+        let data = CHAMP_DATA[Math.floor(Math.random() * CHAMP_DATA.length)];
+        let item = components[Math.floor(Math.random() * components.length)];
+        let angle = (i / 9) * Math.PI * 2;
+        
+        // Ensure hp is set and dead is false
+        let c = new Champion(data, 550 + Math.cos(angle) * 180, 300 + Math.sin(angle) * 180, 2);
+        c.hp = c.maxHp;
+        c.dead = false;
+        c.carouselItem = item;
+        this.units.push(c);
+    }
+}
+
+showGameOver() {
+    const overlay = document.getElementById('game-over-overlay');
+    const placement = this.lobby.filter(p => p.hp > 0).length + 1;
+    document.getElementById('placement-txt').innerText = `You finished #${placement}!`;
+    overlay.style.display = 'flex';
+}
+
+closeGameOver() {
+    document.getElementById('game-over-overlay').style.display = 'none';
+    // Player can now watch the AI bots continue their simulation
+}
+
+
+
+    init() {
+        // Generate Grid: Board (8x7) + Bench (1x9)
+        for (let r = 0; r < 8; r++) { 
+            for (let c = 0; c < 7; c++) {
+                this.hexPoints.push({ 
+                    x: 290 + c * (HEX_WIDTH + 4) + (r % 2 * HEX_WIDTH / 2), 
+                    y: 60 + r * (HEX_HEIGHT * 0.75), 
+                    team: r < 4 ? 2 : 1 
+                });
+            }
+        }
+        // Bench Hexes
+        for (let i = 0; i < 9; i++) {
+            this.hexPoints.push({ x: 160 + i * 95, y: 520, team: 1, isBench: true });
+        }
+
+        this.rerollShop(); 
+        setInterval(() => this.tick(), 1000); 
+        this.loop(); 
+        this.setupInput();
+        // Find the rightmost bench hex
+const rightmostBenchHex = this.hexPoints
+  .filter(p => p.team === 1 && p.isBench)
+  .reduce((max, p) => (p.x > max.x ? p : max), { x: 0, y: 520 });
+
+// Set the position just to the right of it, with a small gap (e.g., 10px)
+const gap = 70;
+const sellHexX = rightmostBenchHex.x + HEX_RADIUS + gap;
+const sellHexY = rightmostBenchHex.y;
+
+this.hexPoints.push({ x: sellHexX, y: sellHexY, team: 0, isSellHex: true });
+    }
+
+    tick() { 
+        if (this.phase === 'PREP') { 
+            this.timer--; 
+            if (this.timer <= 0) this.togglePhase(); 
+            this.updateUI(); 
+        } 
+    }
+
+    createAugmentOverlay() {
+    // If it somehow doesn't exist in HTML, this creates it
+    let overlay = document.createElement('div');
+    overlay.id = 'augment-overlay';
+    document.getElementById('game-window').appendChild(overlay);
+    return overlay;
+}
+
+    showAugments() {
+    const overlay = document.getElementById('augment-overlay') || this.createAugmentOverlay();
+    overlay.style.display = 'flex';
+    overlay.innerHTML = '';
+    
+    // Pick 3 random augments
+    let choices = [...this.augments].sort(() => 0.5 - Math.random()).slice(0, 3);
+    choices.forEach(aug => {
+        let card = document.createElement('div');
+        card.className = 'augment-card';
+        card.innerHTML = `<h3>${aug.name}</h3><p>${aug.desc}</p>`;
+        card.onclick = () => {
+            aug.effect();
+            overlay.style.display = 'none';
+            // --- BOTS PICK AUGMENTS ---
+        this.lobby.forEach((p, idx) => {
+        if (idx === 0) return; // Skip "YOU" (index 0)
+        if (p.hp > 0) {
+        // Pick a random augment name from your existing list
+        let randomAug = this.augments[Math.floor(Math.random() * this.augments.length)];
+        p.augments.push(randomAug.name);
+        
+        // OPTIONAL: Apply a small stat boost to bots for that augment
+        // Example: if(randomAug.name === "Silver Spoon") p.hp += 5;
+      }
+    }
+  );
+
+  this.updateUI();
+        };
+    overlay.appendChild(card);
+    }
+  );
+}
+togglePhase() {
+  const banner = document.getElementById('round-banner');
+  const bannerText = document.getElementById('banner-status');
+
+  // Start fade-out with transition
+  banner.style.transition = 'opacity 0.5s';
+  banner.style.opacity = 0;
+
+  setTimeout(() => {
+    if (this.phase === 'PREP') {
+      // Transition from PREP to COMBAT
+      this.phase = 'COMBAT';
+      this.timer = 25;
+      this.units = this.units.filter(u => u.team === 1); 
+
+      let enemyHexes = this.hexPoints.filter(h => h.team === 2);
+      let occupiedHexes = new Set();
+
+      // --- ROUND 4: JUNGLE/BOSS ROUND ---
+      if (this.round === 4) {
+        let monsterData = JUNGLE_ROUNDS[this.stage] || { name: 'Voidling', hp: 1200, count: 3 };
+        this.combatTexts.push(new CombatText(550, 200, `${monsterData.name.toUpperCase()} ROUND!`, "#f1c40f"));
+        for (let i = 0; i < monsterData.count; i++) {
+          let spawnHex = enemyHexes[i + 5] || enemyHexes[i]; 
+          let monster = new Champion({
+            name: monsterData.name,
+            hp: monsterData.hp * (1 + (this.stage * 0.2)),
+            ad: 40 + (this.stage * 10),
+            armor: 20 + (this.stage * 5),
+            mr: 20 + (this.stage * 5),
+            ap: 100,
+            color: '#95a5a6', traits: [], type: 'melee', range: 65,
+            items: monsterData.isBoss ? ['Sword', 'Vest'] : [] 
+          }, spawnHex.x, spawnHex.y, 2);
+          monster.maxHp = monster.hp;
+          this.units.push(monster);
+        }
+      } else {
+        // Add this inside the 'else' block of togglePhase (when combat ends)
+        let interest = Math.min(5, Math.floor(this.gold / 10));
+        let streakBonus = 0;
+        let absStreak = Math.abs(this.streak);
+        if (absStreak >= 5) streakBonus = 3;
+        else if (absStreak >= 4) streakBonus = 2;
+        else if (absStreak >= 2) streakBonus = 1;
+
+        this.gold += (5 + interest + streakBonus); // Base + Interest + Streak
+
+        // --- SMART BOT LOGIC (ROUNDS 1-3) ---
+        let unitCount = Math.min(8, this.stage + 2);
+        let frontRow = enemyHexes.filter(h => h.y > 180);
+        let backRow = enemyHexes.filter(h => h.y <= 180);
+        
+        // Temporary counter to force AI upgrades
+        let aiPool = {}; 
+
+        for (let i = 0; i < unitCount; i++) {
+          let data = CHAMP_DATA[Math.floor(Math.random() * CHAMP_DATA.length)];
+          
+          // Track AI unit counts to simulate merging
+          aiPool[data.name] = (aiPool[data.name] || 0) + 1;
+          let botStars = 1;
+          if (aiPool[data.name] >= 3 || this.stage >= 5) botStars = 3;
+          else if (aiPool[data.name] >= 2 || this.stage >= 3) botStars = 2;
+
+          let pool = (data.type === 'melee') ? frontRow : backRow;
+          let targetHex = pool.find(h => !occupiedHexes.has(h)) || enemyHexes.find(h => !occupiedHexes.has(h));
+
+          if (targetHex) {
+            occupiedHexes.add(targetHex);
+            let bot = new Champion({
+              ...data,
+              stars: botStars,
+              hp: Math.floor(data.hp * (1 + (botStars - 1) * 0.5) * (1 + (this.stage - 1) * 0.25)),
+              ad: Math.floor(data.ad * (1 + (botStars - 1) * 0.5) * (1 + (this.stage - 1) * 0.15)),
+            }, targetHex.x, targetHex.y, 2);
+
+            // --- AI ITEMIZATION ---
+            if (this.stage >= 2) {
+              const basicItems = Object.keys(ITEMS);
+              let aiItemCount = Math.min(3, this.stage - 1);
+              for (let j = 0; j < aiItemCount; j++) {
+                let randomIt = basicItems[Math.floor(Math.random() * basicItems.length)];
+                bot.items.push(randomIt);
+                this.combineItems(bot); // Bots also use your recipe system
+              }
+            }
+            this.units.push(bot);
+          }
+        }
+      }
+    } else {
+      // --- POST-COMBAT: GLOBAL LOBBY SIMULATION ---
+      let enemiesAlive = this.units.filter(u => u.team === 2 && !u.dead).length;
+      
+      if (enemiesAlive > 0) {
+        if (this.round !== 4) {
+          this.lobby[0].hp = Math.max(0, this.lobby[0].hp - (2 + enemiesAlive * 2));
+          this.streak = this.streak > 0 ? -1 : this.streak - 1;
+        }
+      } else {
+        this.streak = this.streak < 0 ? 1 : this.streak + 1;
+        this.gold += 1; 
+        if (this.round === 4 || Math.random() < 0.2) {
+          const drop = Object.keys(ITEMS)[Math.floor(Math.random() * 4)];
+          this.items.push(drop);
+          this.combatTexts.push(new CombatText(550, 300, `LOOT: ${drop}!`, "#f1c40f"));
+        }
+      }
+
+      // --- SIMULATE OTHER BATTLES ---
+      if (this.round !== 4) {
+        for (let i = 1; i < this.lobby.length; i++) {
+          if (this.lobby[i].hp > 0) {
+            let botLost = Math.random() > 0.5;
+            if (botLost) {
+              let damage = 4 + (this.stage * 2) + Math.floor(Math.random() * 5);
+              this.lobby[i].hp = Math.max(0, this.lobby[i].hp - damage);
+            }
+          }
+        }
+      }
+
+      // --- PROGRESSION ---
+      this.round++; 
+      if (this.round > 4) { 
+        this.round = 1; 
+        this.stage++; 
+        this.carouselDone = false; 
+      }
+
+      if (this.round === 1 && !this.carouselDone) {
+        this.startCarousel(); 
+        this.updateUI();
+        return; 
+      }
+
+      this.phase = 'PREP'; 
+      this.timer = 30; 
+      this.gold += 5 + Math.min(5, Math.floor(this.gold / 10));
+      this.units = this.units.filter(u => u.team === 1); 
+      this.units.forEach(u => u.reset());
+      
+      if (this.round === 2 && (this.stage === 2 || this.stage === 3)) {
+        this.showAugments();
+      }
+      
+      this.rerollShop();
+    }
+
+    // --- Add more units during preparation ---
+    this.addMoreUnits();
+
+game.updateDamageRecap(); // Update the damage recap list
+document.getElementById('round-end-recap').style.display = 'block'; // Show overlay
+
+    // End of phase change, start fade-in
+    const bannerElement = document.getElementById('round-banner');
+    // Remove transition temporarily if needed
+    // bannerElement.style.transition = 'none';
+
+    // Force reflow
+    void bannerElement.offsetWidth;
+
+    // Set opacity back to 1 to fade in
+    bannerElement.style.opacity = 1;
+
+  }, 500); // match your CSS transition duration
+}
+
+addMoreUnits() {
+  console.log('Adding more units...');
+}
+    buyXP() { 
+        if (this.gold >= 4 && this.lvl < 9) { 
+            this.gold -= 4; 
+            this.lvl++; 
+            this.updateUI(); 
+        } 
+    }
+
+    rerollShop() {
+        if (this.gold < 2 && this.shopInitialized) return;
+        if (this.shopInitialized) this.gold -= 2;
+        
+        const shop = document.getElementById('shop'); 
+        shop.innerHTML = '';
+        for (let i = 0; i < 5; i++) {
+            let data = CHAMP_DATA[Math.floor(Math.random() * CHAMP_DATA.length)];
+            let card = document.createElement('div'); 
+            card.className = 'card';
+            
+            // Visual flair for high-cost units
+            const rarityColor = data.cost >= 5 ? '#ffbb00' : (data.cost >= 4 ? '#a335ee' : '#c8aa6e');
+            card.style.borderTop = `4px solid ${rarityColor}`;
+            
+            card.innerHTML = `<br><b>${data.name}</b><br>${data.cost}g<br><small>${data.traits.join(' / ')}</small>`;
+            
+            // --- DESCRIPTION TOOLTIP ON HOVER ---
+            card.onmouseover = (e) => {
+                const tooltip = document.getElementById('stat-tooltip');
+                tooltip.style.display = 'block';
+                tooltip.style.left = (e.clientX + 15) + 'px';
+                tooltip.style.top = (e.clientY - 120) + 'px'; // Positioned above the shop
+                tooltip.innerHTML = `
+                    <b style="color:${rarityColor}">${data.name}</b> (${data.cost} Gold)<br>
+                    <i style="font-size: 10px; color: #aaa;">${data.traits.join(' • ')}</i>
+                    <hr style="border:0; border-top:1px solid #444; margin: 5px 0;">
+                    <div style="font-size: 11px; line-height: 1.3; max-width: 180px;">${data.desc}</div>
+                    <div style="margin-top: 5px; font-size: 10px; color: #2ecc71;">
+                        ❤️ HP: ${data.hp} | ⚔️ AD: ${data.ad}
+                    </div>
+                `;
+            };
+
+            card.onmouseout = () => {
+                document.getElementById('stat-tooltip').style.display = 'none';
+            };
+
+            card.onclick = () => {
+                if (this.gold >= data.cost) {
+                    let benchSlot = this.hexPoints.find(h => h.isBench && !this.units.some(u => u.startX === h.x && u.startY === h.y));
+                    if (benchSlot) {
+                        this.gold -= data.cost;
+                        let u = new Champion(data, benchSlot.x, benchSlot.y, 1);
+                        this.units.push(u);
+                        this.checkUpgrades(data.name);
+                        card.style.visibility = 'hidden';
+                        document.getElementById('stat-tooltip').style.display = 'none'; // Hide tooltip after buying
+                        this.updateUI();
+                    }
+                } else {
+                    this.combatTexts.push(new CombatText(e.clientX, e.clientY, "NOT ENOUGH GOLD!", "#ff4757"));
+                }
+            };
+            shop.appendChild(card);
+        }
+        this.shopInitialized = true;
+        this.updateUI();
+    }
+
+
+checkUpgrades(name) {
+    // Check tiers 1, 2, and 3 (to reach 4-star)
+    for (let s = 1; s <= 3; s++) {
+        let matches = this.units.filter(u => u.name === name && u.stars === s && u.team === 1);
+        if (matches.length >= 3) {
+            let upgraded = matches[0];
+            let toRemove = matches.slice(1, 3);
+            
+            // Item Collection
+            let allItems = [];
+            matches.forEach(u => allItems = allItems.concat(u.items));
+            upgraded.items = allItems.slice(0, 3);
+            
+            this.units = this.units.filter(u => !toRemove.includes(u));
+            upgraded.stars++;
+            upgraded.maxHp *= 1.8; upgraded.hp = upgraded.maxHp;
+            upgraded.ad *= 1.5;
+
+            this.combatTexts.push(new CombatText(upgraded.x, upgraded.y - 50, `${upgraded.stars}-STAR!`, "#f1c40f"));
+            this.combineItems(upgraded); // Re-check recipes after merging items
+            
+            this.checkUpgrades(name); // RECURSION: check if we can upgrade the new tier
+            break;
+        }
+    }
+}
+
+combineItems(unit) {
+    if (unit.items.length < 2) return;
+
+    // 1. Find the first two basic components
+    const basicComponents = ['Sword', 'Rod', 'Vest', 'Bow', 'Tear', 'Glove', 'Cloak', 'Belt'];
+    let compIndices = [];
+    
+    unit.items.forEach((it, idx) => {
+        if (basicComponents.includes(it)) compIndices.push(idx);
+    });
+
+    if (compIndices.length >= 2) {
+        // Take the first two components found
+        let i1 = compIndices[0];
+        let i2 = compIndices[1];
+        
+        // 2. SORT THEM so order doesn't matter (e.g., 'Vest+Sword' becomes 'Sword+Vest')
+        let comboKey = [unit.items[i1], unit.items[i2]].sort().join('+');
+        
+        let res = RECIPES[comboKey];
+        if (res) {
+            // Remove components and add finished item
+            const item1 = unit.items[i1];
+            const item2 = unit.items[i2];
+            
+            unit.items = unit.items.filter((_, idx) => idx !== i1 && idx !== i2);
+            unit.items.push(res.name);
+
+            this.combatTexts.push(new CombatText(unit.x, unit.y, `CRAFTED: ${res.name}!`, "#f1c40f"));
+        }
+    }
+}
+
+
+
+
+
+
+    updateUI() {
+    // Reference the first index [0] to get YOUR health
+    if (this.lobby[0].hp <= 0 && !this.isDead) {
+        this.isDead = true;
+        this.showGameOver();
+    }
+        document.getElementById('stage-txt').innerText = `STAGE ${this.stage}-${this.round}`;
+        document.getElementById('timer-display').innerText = this.timer + 's';
+        document.getElementById('streak-display').innerText = `Streak: ${this.streak}`;
+        document.getElementById('econ-stats').innerHTML = `Gold: ${this.gold}<br>Level: ${this.lvl}`;
+        
+        // 8-Player Lobby Scoreboard
+        let l = document.getElementById('lobby-list'); 
+        l.innerHTML = '';
+        this.lobby.forEach(p => {
+            l.innerHTML += `
+    <div class="player-slot ${p.hp <= 0 ? 'dead' : ''}">
+        <b>${p.name}</b> <span style="float:right">${p.hp} HP</span>
+        <div class="hp-bar-small">
+            <div class="hp-fill-small" style="width:${p.hp}%; background:${p.hp < 30 ? '#e74c3c' : '#2ecc71'}"></div>
+        </div>
+        <!-- NEW: SHOW AUGMENTS UNDER HP BAR -->
+        <div style="font-size: 8px; color: #f1c40f; margin-top: 2px;">
+            ${p.augments.map(a => `<span style="border: 1px solid #785a28; padding: 0 2px; margin-right: 2px;">${a}</span>`).join('')}
+        </div>
+    </div>`;
+
+        });
+
+        // Synergy Calculation
+        let t = {};
+        this.units.filter(u => u.team === 1 && u.startY < 500).forEach(u => u.traits.forEach(tr => t[tr] = (t[tr] || 0) + 1));
+        this.currentTraits = t;
+        let tL = document.getElementById('trait-list'); 
+        tL.innerHTML = '<b>SYNERGIES</b><br>';
+        for (let s in t) tL.innerHTML += `<div class="${t[s] >= 2 ? 'trait-active' : ''}">${s}: ${t[s]}</div>`;
+        
+        // Item Bench
+        const ib = document.getElementById('item-bench'); 
+        ib.innerHTML = '';
+        this.items.forEach((it, idx) => {
+            let d = document.createElement('div'); 
+            d.className = 'item-icon'; 
+            d.innerHTML = ITEMS[it].icon;
+            d.onclick = () => { this.selIt = idx; d.style.borderColor = "gold"; };
+            ib.appendChild(d);
+        });
+        
+    }
+
+    setupInput() {
+    canvas.onmousedown = (e) => {
+      // Inside setupInput() -> canvas.onmousedown
+if (this.phase === 'CAROUSEL') {
+    let picked = this.units.find(u => u.carouselItem && Math.hypot(u.x - e.offsetX, u.y - e.offsetY) < 45);
+    if (picked) {
+        picked.team = 1;
+        picked.items.push(picked.carouselItem);
+        this.combineItems(picked);
+        delete picked.carouselItem;
+        
+        let slot = this.hexPoints.find(h => h.isBench && !this.units.some(u => u.startX === h.x && u.startY === h.y));
+        if (slot) {
+            picked.startX = slot.x; 
+            picked.startY = slot.y;
+            picked.reset();
+            
+            this.phase = 'PREP'; 
+            this.carouselDone = true; // IMPORTANT: Breaks the 2-1 loop
+            this.units = this.units.filter(u => u.team === 1); 
+            
+            if (this.round === 1 && (this.stage === 2 || this.stage === 3)) {
+                this.showAugments();
+            }
+            this.rerollShop();
+            this.updateUI();
+        }
+    }
+    return; 
+}
+
+
+
+        // Item handling: If an item is selected, try to give it to a champion
+        if (this.selIt !== undefined) {
+            let target = this.units.find(u => u.team === 1 && Math.hypot(u.x - e.offsetX, u.y - e.offsetY) < 35);
+            if (target) {
+                target.items.push(this.items[this.selIt]);
+                this.combineItems(target); 
+                this.items.splice(this.selIt, 1);
+                this.selIt = undefined;
+                this.updateUI();
+                return;
+            }
+        }
+        // Start dragging a unit
+        this.dragT = this.units.find(u => u.team === 1 && Math.hypot(u.x - e.offsetX, u.y - e.offsetY) < 30);
+    };
+
+    canvas.onmousemove = (e) => {
+    const tooltip = document.getElementById('stat-tooltip');
+    if (this.dragT) {
+        this.dragT.x = e.offsetX;
+        this.dragT.y = e.offsetY;
+        tooltip.style.display = 'none';
+    } else {
+        let hover = this.units.find(u => Math.hypot(u.x - e.offsetX, u.y - e.offsetY) < 30);
+        if (hover) {
+            tooltip.style.display = 'block';
+            tooltip.style.left = (e.clientX + 15) + 'px';
+            tooltip.style.top = (e.clientY + 15) + 'px';
+
+            // Calculate bonuses for display
+            const adBonus = hover.totalAd - hover.ad;
+            const apBonus = hover.totalAp - hover.ap;
+            const armBonus = hover.totalArmor - hover.armor;
+
+            tooltip.innerHTML = `
+                <b style="color:${hover.color}">${hover.stars}★ ${hover.name}</b><br>
+                <hr style="border:0; border-top:1px solid #444; margin:5px 0;">
+                ⚔️ AD: ${hover.ad} <span style="color:#2ecc71">${adBonus > 0 ? '(+' + adBonus + ')' : ''}</span><br>
+                🧪 AP: ${hover.ap} <span style="color:#2ecc71">${apBonus > 0 ? '(+' + apBonus + ')' : ''}</span><br>
+                🛡️ Armor: ${hover.armor} <span style="color:#2ecc71">${armBonus > 0 ? '(+' + armBonus + ')' : ''}</span><br>
+                ✨ Mana: ${Math.floor(hover.mana)}/${hover.maxMana}
+            `;
+        } else {
+            tooltip.style.display = 'none';
+        }
+    }
+};
+
+
+window.onmouseup = (e) => {
+  if (!this.dragT) return;
+
+  // 1. PHASE CHECK: No moving/selling during combat!
+  if (this.phase === 'COMBAT') {
+    this.dragT.reset(); // Snap back to start position
+    this.dragT = null;
+    return;
+  }
+
+  // 2. SELL LOGIC: Drag to bottom (Y > 580) OR drop on sell hex
+  // Check if dropped onto the sell hex
+  const sellHex = this.hexPoints.find(p => p.isSellHex && Math.hypot(p.x - e.offsetX, p.y - e.offsetY) < HEX_RADIUS);
+  if (sellHex && this.dragT) {
+    // Calculate sell price based on stars
+    const sellPrice = this.dragT.cost * Math.pow(3, this.dragT.stars - 1);
+    this.gold += sellPrice;
+
+    // Return items to inventory
+    if (this.dragT.items.length > 0) {
+      this.items.push(...this.dragT.items);
+    }
+
+    // Remove unit
+    this.units = this.units.filter(u => u !== this.dragT);
+    this.combatTexts.push(new CombatText(e.offsetX, e.offsetY, `+${sellPrice}G`, "#f1c40f"));
+
+    this.dragT = null;
+    this.updateUI();
+    return;
+  }
+
+  // Fallback: Drag to bottom (Y > 580)
+  if (e.offsetY > 580) {
+    const sellPrice = this.dragT.cost * Math.pow(3, this.dragT.stars - 1);
+    this.gold += sellPrice;
+
+    if (this.dragT.items.length > 0) {
+      this.items.push(...this.dragT.items);
+    }
+
+    this.units = this.units.filter(u => u !== this.dragT);
+    this.combatTexts.push(new CombatText(e.offsetX, e.offsetY, `+${sellPrice}G`, "#f1c40f"));
+
+    this.dragT = null;
+    this.updateUI();
+    return;
+  }
+
+  // 3. PLACEMENT LOGIC
+  let near = this.hexPoints
+    .filter(p => p.team === 1)
+    .sort((a, b) => Math.hypot(a.x - e.offsetX, a.y - e.offsetY) - Math.hypot(b.x - e.offsetX, b.y - e.offsetY))[0];
+
+  const currentFielded = this.units.filter(u => u.team === 1 && u.startY < 500).length;
+  const maxUnits = this.stage + 2;
+
+  // Logic: Only block if moving from BENCH to BOARD while at limit
+  if (near && !near.isBench && currentFielded >= maxUnits && this.dragT.startY >= 500) {
+    this.combatTexts.push(new CombatText(e.offsetX, e.offsetY, "STAGE LIMIT!", "#ff4757"));
+    this.dragT.reset();
+  } else if (near) {
+    this.dragT.startX = near.x;
+    this.dragT.startY = near.y;
+    this.dragT.reset();
+  } else {
+    this.dragT.reset(); // Return to original spot if dropped in no-mans land
+  }
+
+  this.dragT = null;
+  this.updateUI();
+};
+
+
+}
+loop() {
+    ctx.fillStyle = "rgba(1, 10, 19, 0.4)"; 
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Render Hex Grid
+    this.hexPoints.forEach(h => {
+    ctx.beginPath(); 
+    for (let i = 0; i < 6; i++) ctx.lineTo(h.x + HEX_RADIUS * Math.cos(i * Math.PI / 3), h.y + HEX_RADIUS * Math.sin(i * Math.PI / 3));
+    ctx.closePath();
+    ctx.strokeStyle = h.team === 1 ? 'rgba(120,90,40,0.3)' : 'rgba(90,40,40,0.3)';
+    ctx.stroke();
+
+    // Style for sell hex
+    if (h.isSellHex) {
+        ctx.fillStyle = 'rgba(255, 0, 0, 0.3)'; // semi-transparent red
+        ctx.fill();
+        ctx.strokeStyle = '#c0392b'; // deeper red border
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.lineWidth = 1; // reset
+    }
+
+    if(h.isBench) { ctx.fillStyle = "rgba(200,170,110,0.05)"; ctx.fill(); }
+});
+
+    // 2. Carousel Logic (Update positions)
+    if (this.phase === 'CAROUSEL') {
+        this.units.forEach((u, i) => {
+            if (!u.carouselItem) return; // Skip if unit was already picked
+            let speed = 0.0007; 
+            let angle = (Date.now() * speed) + (i * Math.PI * 2 / 9);
+            u.x = 550 + Math.cos(angle) * 180;
+            u.y = 300 + Math.sin(angle) * 180;
+
+            // Draw Item Icon above head
+            ctx.save();
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 22px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(ITEMS[u.carouselItem].icon, u.x, u.y - 60);
+            ctx.restore();
+        });
+    }
+
+    // 3. Combat Logic
+    if (this.phase === 'COMBAT') {
+        this.units.forEach(u => u.update(this.units.filter(e => e.team !== u.team), this.currentTraits));
+        this.projectiles.forEach(p => p.update());
+        this.projectiles = this.projectiles.filter(p => !p.dead);
+    }
+
+    // 4. VFX Update
+    this.particles.forEach(p => p.update()); 
+    this.particles = this.particles.filter(p => p.life > 0);
+    this.combatTexts.forEach(t => t.update()); 
+    this.combatTexts = this.combatTexts.filter(t => t.life > 0);
+
+    // 5. FINAL DRAW CALL (Draw everything once in the correct order)
+    // We filter carousel units so they only draw if they have an item or are Team 1
+    let renderPool = [...this.units, ...this.projectiles, ...this.particles, ...this.combatTexts];
+    renderPool.forEach(o => o.draw());
+
+    requestAnimationFrame(() => this.loop());
+}
+
+}
+
+// Particle effect functions for each champion's ultimate
+function animateAurelion(x, y) {
+    for (let i=0; i<50; i++) {
+        game.particles.push(new Particle(x + Math.random()*60 - 30, y + Math.random()*60 - 30, '#f39c12', {size: 4, lifespan: 50}));
+    }
+}
+
+function animateLuminara(x, y) {
+    for (let i=0; i<10; i++) {
+        game.particles.push(new Particle(x, y, '#f1c40f', {size: 6, lifespan: 50, shape:'beam'}));
+    }
+}
+
+function animateGaren(x, y) {
+    for (let i=0; i<30; i++) {
+        game.particles.push(new Particle(x + Math.random()*20 - 10, y + Math.random()*20 - 10, '#f39c12', {size: 6, lifespan: 50, shape:'shield'}));
+    }
+}
+
+function animateDarius(x, y) {
+    for (let i=0; i<35; i++) {
+        game.particles.push(new Particle(x + Math.random()*40 - 20, y + Math.random()*40 - 20, '#c0392b', {size: 5, lifespan: 50, shape:'slash'}));
+    }
+}
+
+function animateAhri(x, y) {
+    for (let i=0; i<25; i++) {
+        game.particles.push(new Particle(x + Math.random()*30 - 15, y + Math.random()*30 - 15, '#e74c3c', {size: 6, lifespan: 50, shape:'fire'}));
+    }
+}
+
+function animateSejuani(x, y) {
+    for (let i=0; i<20; i++) {
+        game.particles.push(new Particle(x + Math.random()*50 - 25, y + Math.random()*50 - 25, '#a9d0f5', {size: 4, lifespan: 60, shape:'ice'}));
+    }
+}
+
+function animateKatarina(x, y) {
+    for (let i=0; i<20; i++) {
+        game.particles.push(new Particle(x + Math.random()*20 - 10, y + Math.random()*20 - 10, '#c0392b', {size: 6, lifespan: 50}));
+    }
+}
+
+function animateViktor(x, y) {
+    for (let i=0; i<15; i++) {
+        game.particles.push(new Particle(x + Math.random()*40 - 20, y + Math.random()*40 - 20, '#2980b9', {size: 4, lifespan: 60}));
+    }
+}
+
+function animateNunu(x, y) {
+    for (let i=0; i<15; i++) {
+        game.particles.push(new Particle(x + Math.random()*20 - 10, y + Math.random()*20 - 10, '#ecf0f1', {size: 6, lifespan: 50}));
+    }
+}
+
+function animateTaliyah(x, y) {
+    for (let i=0; i<20; i++) {
+        game.particles.push(new Particle(x + Math.random()*40 - 20, y + Math.random()*40 - 20, '#8e44ad', {size: 4, lifespan: 50}));
+    }
+}
+
+function animateLux(x, y) {
+    // Large burst or laser
+    for (let i=0; i<50; i++) {
+        game.particles.push(new Particle(x + Math.random()*10 - 5, y + Math.random()*10 - 5, '#f1c40f', {size: 8, lifespan: 30, shape:'laser'}));
+    }
+}
+
+// Example: Sett's Showstopper (ground shockwave)
+function animateSett(x, y) {
+    for (let i=0; i<40; i++) {
+        game.particles.push(new Particle(x + Math.random()*60 - 30, y + Math.random()*60 - 30, '#e67e22', {size: 6, lifespan: 40, shape:'shockwave'}));
+    }
+}
+const game = new Engine();
+
+</script>
+<script>
+function showRoundEndSummary() {
+  // Get the recap list container
+  const recapList = document.getElementById('recap-list');
+  const recapContainer = document.getElementById('damage-details');
+  const overlay = document.getElementById('round-end-recap');
+
+  // Clear previous contents
+  recapContainer.innerHTML = '';
+
+  // Get the units belonging to the player (team 1)
+  const playerUnits = game.units.filter(u => u.team === 1);
+
+  // Determine the maximum damage for scaling
+  const maxDamage = Math.max(...playerUnits.map(u => u.totalDamage), 1);
+
+  // Build the damage recap list
+  playerUnits.forEach(u => {
+    const barWidth = (u.totalDamage / maxDamage) * 100;
+    recapContainer.innerHTML += `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:10px;">
+          <span>${u.name}</span>
+          <span>${Math.floor(u.totalDamage)}</span>
+        </div>
+        <div style="background:#1e2328; height:6px; width:100%; border:1px solid #463714; border-radius:2px;">
+          <div style="background:linear-gradient(to right, #e67e22, #f1c40f); height:100%; width:${barWidth}%"></div>
+        </div>
+      </div>`;
+  });
+
+  // Show the overlay
+  overlay.style.display = 'block';
+
+  // Optional: hide the overlay after a few seconds, e.g., 5 seconds
+  setTimeout(() => {
+       game.updateDamageRecap(); // Update the damage list
+    document.getElementById('round-end-recap').style.display = 'block'; // Show overlay
+    overlay.style.display = 'none';
+  }, 5000);
+}
+console.log('Champion attack speed:', champion.attackSpeed);
+</script>
+</body>
+</html>
